@@ -2,8 +2,10 @@ import React, { useMemo, useState } from 'react'
 import {
   Search, MapPin, CalendarDays, FileText, Home, Clock, Star,
   Stethoscope, Download, CreditCard, Banknote, CheckCircle2,
-  Moon, User, HeartPulse, FileCheck2, PencilLine, Users2,
+  Moon, User, HeartPulse, FileCheck2, PencilLine, Users2, Compass, LogOut,
 } from 'lucide-react'
+import BrandLogo from '../components/BrandLogo'
+import BottomNav from '../components/BottomNav'
 import { useApp } from '../context/AppContext'
 import { computeBookingMoney, isNightHour, usd, fmtDate } from '../utils/pricing'
 import { servicesFor, SPECIALTIES } from '../data/mockData'
@@ -16,9 +18,10 @@ import {
 } from '../components/ui'
 
 const TABS = [
-  { id: 'home', label: 'Inicio', icon: Home },
+  { id: 'home', label: 'Explorar', icon: Compass },
   { id: 'bookings', label: 'Mis citas', icon: CalendarDays },
-  { id: 'doctors', label: 'Mis médicos', icon: Users2 },
+  { id: 'doctors', label: 'Mis médicos', icon: Stethoscope },
+  { id: 'profile', label: 'Perfil', icon: User },
 ]
 
 // Deriva ciudad desde texto libre de dirección
@@ -34,43 +37,60 @@ export default function PatientApp() {
 
   return (
     <div className="min-h-screen bg-surface pb-24 max-w-3xl mx-auto">
-      <PatientHeader />
+      <PatientHeader onProfile={() => setTab('profile')} />
       <main className="p-4">
         {tab === 'home' && <CatalogTab onBooked={() => setTab('bookings')} />}
         {tab === 'bookings' && <BookingsTab />}
         {tab === 'doctors' && <MyDoctorsTab />}
+        {tab === 'profile' && <ProfileTab />}
       </main>
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200/70 flex justify-around py-1.5 lg:hidden">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl text-[10px] font-semibold transition ${tab === t.id ? 'text-primary bg-primary-light' : 'text-slate-400'}`}
-          >
-            <t.icon size={20} />
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      <BottomNav items={TABS} active={tab} onChange={setTab} innerClassName="max-w-3xl" />
     </div>
   )
 }
 
-function PatientHeader() {
-  const { currentUser, logout } = useApp()
+function PatientHeader({ onProfile }) {
+  const { currentUser } = useApp()
   return (
-    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-100 px-4 py-3 flex items-center justify-between">
-      <div className="flex items-center gap-3">
-        <img src={currentUser.avatar} alt="" className="w-9 h-9 rounded-xl object-cover" />
-        <div>
-          <p className="text-[11px] text-slate-400 font-medium">Hola 👋</p>
-          <p className="text-sm font-bold text-slate-800 leading-tight">{currentUser.name}</p>
-        </div>
-      </div>
-      <button onClick={logout} className="text-xs font-bold text-slate-400 hover:text-red-500">
-        Salir
+    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-100 px-4 py-2.5 flex items-center justify-between">
+      <BrandLogo size={30} />
+      <button onClick={onProfile} aria-label="Ir a mi perfil" className="shrink-0">
+        <img src={currentUser.avatar} alt="" className="w-9 h-9 rounded-xl object-cover border border-slate-200" />
       </button>
     </header>
+  )
+}
+
+/* ── Perfil / cerrar sesión ─────────────────────────────────────────────── */
+function ProfileTab() {
+  const { currentUser, logout } = useApp()
+  const rows = [
+    ['Correo', currentUser.email],
+    ['Teléfono', currentUser.phone || '—'],
+    ['Dirección', currentUser.address || 'Aún no agregada (hazlo en Explorar)'],
+  ]
+  return (
+    <div className="space-y-4">
+      <Card className="p-5 flex items-center gap-4">
+        <img src={currentUser.avatar} alt="" className="w-16 h-16 rounded-2xl object-cover" />
+        <div className="min-w-0">
+          <p className="text-[11px] text-slate-400 font-semibold uppercase">Paciente</p>
+          <h2 className="font-bold text-slate-900 text-lg leading-tight truncate">{currentUser.name}</h2>
+          <p className="text-xs text-slate-500 font-mono">@{currentUser.username}</p>
+        </div>
+      </Card>
+      <Card className="p-4">
+        {rows.map(([l, v]) => (
+          <div key={l} className="flex justify-between gap-4 py-2.5 border-b last:border-0 text-sm">
+            <span className="text-slate-500 shrink-0">{l}</span>
+            <span className="font-semibold text-slate-700 text-right break-words min-w-0">{v}</span>
+          </div>
+        ))}
+      </Card>
+      <Button variant="outline" className="w-full" size="lg" onClick={logout}>
+        <LogOut size={16} /> Cerrar sesión
+      </Button>
+    </div>
   )
 }
 
@@ -174,10 +194,13 @@ function CatalogTab({ onBooked }) {
       />
 
       {/* Especialidades */}
-      <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1">
+      <div
+        data-testid="specialty-carousel"
+        className="flex flex-nowrap gap-2 overflow-x-auto no-scrollbar scrollbar-hide -mx-4 px-4 scroll-px-4 pb-1 snap-x"
+      >
         <button
           onClick={() => setSpecialty('')}
-          className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-bold border-2 transition ${!specialty ? 'border-primary bg-primary-light text-primary' : 'border-slate-200 text-slate-500'}`}
+          className={`shrink-0 snap-start px-3.5 py-2 rounded-full text-xs font-bold border-2 transition whitespace-nowrap ${!specialty ? 'border-primary bg-primary-light text-primary' : 'border-slate-200 text-slate-500'}`}
         >
           Todas
         </button>
@@ -185,7 +208,7 @@ function CatalogTab({ onBooked }) {
           <button
             key={s}
             onClick={() => setSpecialty(s === specialty ? '' : s)}
-            className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-bold border-2 transition whitespace-nowrap ${specialty === s ? 'border-primary bg-primary-light text-primary' : 'border-slate-200 text-slate-500'}`}
+            className={`shrink-0 snap-start px-3.5 py-2 rounded-full text-xs font-bold border-2 transition whitespace-nowrap ${specialty === s ? 'border-primary bg-primary-light text-primary' : 'border-slate-200 text-slate-500'}`}
           >
             {s}
           </button>

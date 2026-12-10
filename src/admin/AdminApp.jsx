@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import {
   LayoutDashboard, Receipt, Percent, Building2, TrendingUp, Moon, CheckCircle2, Search,
   LogOut, Ban, Wallet as WalletIcon, FileText, BadgeCheck, CreditCard, Banknote, Eye,
-  ToggleLeft, ToggleRight, Users2, Stethoscope, Clock,
+  ToggleLeft, ToggleRight, Users2, Stethoscope, Clock, MoreHorizontal,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { usd, fmtDate } from '../utils/pricing'
@@ -10,6 +10,7 @@ import {
   membershipStatus, paymentStatus, doctorState, planLabel, PAYOUT_FREQS, nextPayoutDate,
 } from '../utils/membership'
 import { pendingPayout } from '../utils/payouts'
+import BottomNav from '../components/BottomNav'
 import { Card, Button, Badge, StatusBadge, Input, EmptyState, Modal, DoctorAvatar } from '../components/ui'
 
 const TABS = [
@@ -29,6 +30,15 @@ export default function AdminApp() {
   const [tab, setTab] = useState('dashboard')
   const { logout, state, currentUser } = useApp()
   const pendingCount = doctorsOf(state).filter((d) => d.registrationStatus === 'pending').length
+  const [moreOpen, setMoreOpen] = useState(false)
+  const bottomItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'approvals', label: 'Aprobaciones', icon: BadgeCheck, badge: pendingCount },
+    { id: 'audit', label: 'Membresías', icon: CreditCard },
+    { id: 'payouts', label: 'Pagos', icon: Banknote },
+    { id: 'more', label: 'Más', icon: MoreHorizontal },
+  ]
+  const activeBottom = ['bookings', 'finance'].includes(tab) ? 'more' : tab
   return (
     <div className="min-h-screen bg-surface">
       <header className="bg-slate-900 text-white sticky top-0 z-30">
@@ -44,7 +54,7 @@ export default function AdminApp() {
           </div>
           <button onClick={logout} className="p-2 rounded-lg hover:bg-white/10" aria-label="Salir"><LogOut size={18} /></button>
         </div>
-        <div className="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto scrollbar-hide">
+        <div className="hidden md:flex max-w-6xl mx-auto px-4 gap-1 overflow-x-auto scrollbar-hide">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -59,7 +69,7 @@ export default function AdminApp() {
           ))}
         </div>
       </header>
-      <main className="max-w-6xl mx-auto p-4 sm:p-6">
+      <main data-testid="main" className="max-w-6xl mx-auto p-4 sm:p-6 pb-24 sm:pb-24 md:pb-6">
         {tab === 'dashboard' && <Dashboard />}
         {tab === 'approvals' && <ApprovalsTab />}
         {tab === 'audit' && <AuditTab />}
@@ -67,6 +77,32 @@ export default function AdminApp() {
         {tab === 'bookings' && <BookingsTab />}
         {tab === 'finance' && <FinanceTab />}
       </main>
+
+      {/* Navegación inferior (solo móvil) */}
+      <BottomNav
+        className="md:hidden"
+        items={bottomItems}
+        active={activeBottom}
+        onChange={(id) => (id === 'more' ? setMoreOpen(true) : setTab(id))}
+      />
+      <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title="Más secciones">
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            ['bookings', 'Citas', Receipt],
+            ['finance', 'Finanzas', Building2],
+          ].map(([id, label, Icon]) => (
+            <button
+              key={id}
+              data-more={id}
+              onClick={() => { setTab(id); setMoreOpen(false) }}
+              className={`p-4 rounded-2xl border-2 text-center transition ${tab === id ? 'border-primary bg-primary-light text-primary' : 'border-slate-200 text-slate-600'}`}
+            >
+              <Icon size={22} className="mx-auto" />
+              <p className="text-xs font-bold mt-1.5">{label}</p>
+            </button>
+          ))}
+        </div>
+      </Modal>
     </div>
   )
 }

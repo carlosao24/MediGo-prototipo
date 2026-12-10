@@ -14,6 +14,7 @@ import {
 import { pendingPayout } from '../utils/payouts'
 import { generateInvoicePDF, generateCertificatePDF } from '../components/pdf'
 import VoucherPicker from '../components/VoucherPicker'
+import BottomNav from '../components/BottomNav'
 import { Card, Button, Badge, StatusBadge, Input, Select, EmptyState, Modal, DoctorAvatar, Stars } from '../components/ui'
 
 /* ─────────────── Toast mínimo ─────────────── */
@@ -30,7 +31,7 @@ function ToastHost({ children }) {
     <ToastCtx.Provider value={show}>
       {children}
       {msg && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 max-w-[90vw]">
+        <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 max-w-[90vw]">
           <CheckCircle2 size={16} className="text-emerald-400 shrink-0" /> {msg}
         </div>
       )}
@@ -69,25 +70,33 @@ export default function DoctorApp() {
   const pendingCount = state.bookings.filter((b) => b.doctorId === currentUser.id && b.status === 'pending').length
   const ms = membershipStatus(currentUser)
 
+  const bottomItems = [
+    { id: 'inbox', label: 'Bandeja', icon: CalendarCheck, badge: pendingCount },
+    { id: 'patients', label: 'Atendidos', icon: Users2 },
+    { id: 'dashboard', label: 'Métricas', icon: LayoutDashboard },
+    { id: 'membership', label: 'Membresía', icon: CreditCard, dot: ms.key !== 'active' },
+    { id: 'profile', label: 'Perfil', icon: User },
+  ]
+
   return (
     <ToastHost>
       <div className="min-h-screen bg-surface">
         <header className="bg-primary text-white sticky top-0 z-30">
           <div className="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <DoctorAvatar src={currentUser.avatar} size={42} />
-              <div>
-                <p className="font-bold text-sm leading-tight">{currentUser.name}</p>
-                <p className="text-[11px] text-white/70">{currentUser.specialty} · Mat. {currentUser.license}</p>
+              <div className="min-w-0">
+                <p className="font-bold text-sm leading-tight truncate">{currentUser.name}</p>
+                <p className="text-[11px] text-white/70 truncate">{currentUser.specialty} · Mat. {currentUser.license}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Badge color={ms.color}>{ms.label}</Badge>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="hidden sm:inline-flex"><Badge color={ms.color}>{ms.label}</Badge></span>
               <Badge color="emerald"><Banknote size={12} /> {usd(pendingPayout(state.bookings, currentUser.id).amount)}</Badge>
               <button onClick={logout} className="p-2 rounded-lg hover:bg-white/10" aria-label="Salir"><LogOut size={18} /></button>
             </div>
           </div>
-          <div className="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto scrollbar-hide">
+          <div className="hidden md:flex max-w-6xl mx-auto px-4 gap-1 overflow-x-auto scrollbar-hide">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -104,7 +113,7 @@ export default function DoctorApp() {
           </div>
         </header>
 
-        <main className="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
+        <main data-testid="main" className="max-w-6xl mx-auto p-4 sm:p-6 pb-24 sm:pb-24 md:pb-6 space-y-4">
           <MembershipBanner onGo={() => setTab('membership')} />
           {tab === 'dashboard' && <Dashboard />}
           {tab === 'inbox' && <Inbox />}
@@ -112,6 +121,9 @@ export default function DoctorApp() {
           {tab === 'membership' && <MembershipTab />}
           {tab === 'profile' && <ProfileTab />}
         </main>
+
+        {/* Navegación inferior (solo móvil) */}
+        <BottomNav className="md:hidden" items={bottomItems} active={tab} onChange={setTab} />
       </div>
     </ToastHost>
   )

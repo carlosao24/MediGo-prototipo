@@ -21,4 +21,17 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+  /* Carruseles táctiles: sin barra visible y con inercia en iOS */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  /* Respeta la zona segura inferior (notch / barra de gestos) */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }
