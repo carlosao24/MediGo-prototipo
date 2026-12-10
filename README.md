@@ -11,6 +11,14 @@ npm run dev      # http://localhost:5173
 npm run build    # build de producción
 ```
 
+## Desplegar en Vercel
+
+1. En https://vercel.com/new importa el repositorio `MediGo-prototipo`.
+2. Vercel detecta Vite; la configuración está en `vercel.json` (build `npm run build`, salida `dist`). No requiere variables de entorno.
+3. Pulsa "Deploy".
+
+O por CLI: `npx vercel` y luego `npx vercel --prod`.
+
 ## Cuentas de prueba
 
 | Rol | Usuario | Contraseña |
