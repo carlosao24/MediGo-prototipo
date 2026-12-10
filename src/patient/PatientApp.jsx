@@ -36,7 +36,7 @@ export default function PatientApp() {
   const [tab, setTab] = useState('home')
 
   return (
-    <div className="min-h-screen bg-surface pb-24 max-w-3xl mx-auto">
+    <div className="min-h-screen bg-surface pb-24 max-w-5xl mx-auto">
       <PatientHeader onProfile={() => setTab('profile')} />
       <main className="p-4">
         {tab === 'home' && <CatalogTab onBooked={() => setTab('bookings')} />}
@@ -44,7 +44,7 @@ export default function PatientApp() {
         {tab === 'doctors' && <MyDoctorsTab />}
         {tab === 'profile' && <ProfileTab />}
       </main>
-      <BottomNav items={TABS} active={tab} onChange={setTab} innerClassName="max-w-3xl" />
+      <BottomNav items={TABS} active={tab} onChange={setTab} innerClassName="max-w-5xl" />
     </div>
   )
 }
@@ -70,7 +70,7 @@ function ProfileTab() {
     ['Dirección', currentUser.address || 'Aún no agregada (hazlo en Explorar)'],
   ]
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 max-w-xl mx-auto">
       <Card className="p-5 flex items-center gap-4">
         <img src={currentUser.avatar} alt="" className="w-16 h-16 rounded-2xl object-cover" />
         <div className="min-w-0">
@@ -225,16 +225,18 @@ function CatalogTab({ onBooked }) {
         </button>
       </div>
 
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">
         {filtered.map((d) => (
           <DoctorCard key={d.id} doctor={d} onBook={() => setBookingDoctor(d)} />
         ))}
         {filtered.length === 0 && (
-          <EmptyState
-            icon={Stethoscope}
-            title="Sin médicos disponibles"
-            subtitle="Prueba otra especialidad o amplía la búsqueda a todas las ciudades."
-          />
+          <div className="col-span-full">
+            <EmptyState
+              icon={Stethoscope}
+              title="Sin médicos disponibles"
+              subtitle="Prueba otra especialidad o amplía la búsqueda a todas las ciudades."
+            />
+          </div>
         )}
       </div>
 
@@ -257,8 +259,8 @@ function DoctorCard({ doctor, onBook }) {
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="font-bold text-slate-900 text-[15px] truncate">{doctor.name}</h3>
-              <p className="text-xs text-slate-500 truncate">{doctor.specialty} · {doctor.city}</p>
+              <h3 className="font-bold text-slate-900 text-[15px] leading-snug break-words">{doctor.name}</h3>
+              <p className="text-xs text-slate-500 break-words">{doctor.specialty} · {doctor.city}</p>
             </div>
             <div className="flex items-center gap-1 text-xs shrink-0">
               <Star size={12} className="fill-amber-400 text-amber-400" />
@@ -409,13 +411,13 @@ function BookingFlow({ doctor, onClose, onDone }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
             <Input label="Nombre del paciente" value={form.patientName} onChange={set('patientName')} placeholder="¿Quién será atendido?" />
             <Select label="Parentesco" value={form.relation} onChange={set('relation')}>
               {RELATIONS.map((r) => <option key={r}>{r}</option>)}
             </Select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3">
             <Input label="Edad" type="number" min="0" max="120" value={form.age} onChange={set('age')} placeholder="Ej.: 38" />
             <Input label="Correo para factura" type="email" value={form.emailInvoice} onChange={set('emailInvoice')} />
           </div>
@@ -597,10 +599,10 @@ function BookingsTab() {
   }
 
   return (
-    <div className="space-y-3">
-      <h2 className="font-bold text-slate-800">Mis citas</h2>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+      <h2 className="font-bold text-slate-800 col-span-full">Mis citas</h2>
       {(state.followUps || []).filter((f) => f.patientId === currentUser.id).map((f) => (
-        <Card key={f.id} className="p-3.5 flex items-center gap-3 bg-emerald-50 border-emerald-200">
+        <Card key={f.id} className="col-span-full p-3.5 flex items-center gap-3 bg-emerald-50 border-emerald-200">
           <CalendarDays size={18} className="text-emerald2 shrink-0" />
           <div className="min-w-0">
             <p className="text-xs font-bold text-emerald-800">Seguimiento programado · {f.patientName}</p>
@@ -611,7 +613,9 @@ function BookingsTab() {
         </Card>
       ))}
       {bookings.length === 0 && (
-        <EmptyState icon={CalendarDays} title="Aún no tienes citas" subtitle="Reserva desde Inicio: catálogo → Reservar → Pago." />
+        <div className="col-span-full">
+          <EmptyState icon={CalendarDays} title="Aún no tienes citas" subtitle="Reserva desde Inicio: catálogo → Reservar → Pago." />
+        </div>
       )}
       {bookings.map((b) => {
         const doctor = state.users[b.doctorId]
@@ -677,7 +681,7 @@ function RateModal({ booking, onClose }) {
       <div className="space-y-4">
         <div className="flex justify-center gap-2">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} onClick={() => setRating(n)} className="transition hover:scale-110">
+            <button key={n} onClick={() => setRating(n)} aria-label={`${n} estrellas`} className="p-1 transition hover:scale-110">
               <Star size={32} className={n <= rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} />
             </button>
           ))}
@@ -714,10 +718,12 @@ function MyDoctorsTab() {
   }
 
   return (
-    <div className="space-y-4">
-      <h2 className="font-bold text-slate-800">Mis médicos</h2>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+      <h2 className="font-bold text-slate-800 col-span-full">Mis médicos</h2>
       {doctors.length === 0 && (
-        <EmptyState icon={Stethoscope} title="Sin consultas previas" subtitle="Aquí aparecerán los médicos que te han atendido, con sus facturas y certificados." />
+        <div className="col-span-full">
+          <EmptyState icon={Stethoscope} title="Sin consultas previas" subtitle="Aquí aparecerán los médicos que te han atendido, con sus facturas y certificados." />
+        </div>
       )}
       {doctors.map((d) => {
         const docBookings = myBookings.filter((b) => b.doctorId === d.id)
@@ -729,7 +735,7 @@ function MyDoctorsTab() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="font-bold text-slate-900 text-sm truncate">{d.name}</h3>
+                    <h3 className="font-bold text-slate-900 text-sm leading-snug break-words">{d.name}</h3>
                     <p className="text-xs text-slate-500">{d.specialty}</p>
                   </div>
                   <Stars rating={d.rating} size={12} />

@@ -27,7 +27,12 @@ export function Button({
     ghost: 'text-slate-600 hover:bg-slate-100',
     danger: 'bg-red-500 text-white hover:bg-red-600',
   }
-  const sizes = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2.5 text-sm', lg: 'px-6 py-3.5 text-base' }
+  // Objetivo táctil >= 36px en móvil; compacto en pantallas amplias
+  const sizes = {
+    sm: 'px-3 py-2 min-h-[36px] text-xs sm:py-1.5 sm:min-h-0',
+    md: 'px-4 py-2.5 min-h-[42px] text-sm sm:min-h-0',
+    lg: 'px-6 py-3.5 text-base',
+  }
   return (
     <button
       className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none ${variants[variant]} ${sizes[size]} ${className}`}
@@ -116,10 +121,16 @@ export function Modal({ open, onClose, title, children, footer }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
       <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-6 max-h-[92vh] overflow-y-auto animate-slideUp">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-bold text-slate-900">{title}</h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      <div className="relative w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[92vh] max-h-[92dvh] overflow-y-auto overscroll-contain animate-slideUp">
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug min-w-0 break-words">{title}</h3>
+          <button
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="-mt-1 -mr-2 w-10 h-10 shrink-0 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-500"
+          >
+            ✕
+          </button>
         </div>
         {children}
         {footer && <div className="mt-6">{footer}</div>}

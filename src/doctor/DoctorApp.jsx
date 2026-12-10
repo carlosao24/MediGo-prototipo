@@ -295,12 +295,12 @@ function Dashboard() {
 function Kpi({ icon: Icon, label, value, sub, tone }) {
   const tones = { primary: 'bg-primary', emerald: 'bg-emerald2', amber: 'bg-amber2', slate: 'bg-slate-800' }
   return (
-    <Card className="p-4 flex items-center gap-3">
-      <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-white ${tones[tone]}`}><Icon size={20} /></div>
+    <Card className="p-3.5 sm:p-4 flex items-center gap-3">
+      <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 text-white ${tones[tone]}`}><Icon size={20} /></div>
       <div className="min-w-0">
-        <p className="text-[11px] text-slate-400 font-semibold uppercase truncate">{label}</p>
-        <p className="text-xl font-bold text-slate-900">{value}</p>
-        <p className="text-[11px] text-slate-400 truncate">{sub}</p>
+        <p className="text-[10px] sm:text-[11px] text-slate-400 font-semibold uppercase leading-tight">{label}</p>
+        <p className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">{value}</p>
+        <p className="text-[11px] text-slate-400 leading-tight">{sub}</p>
       </div>
     </Card>
   )
@@ -329,11 +329,12 @@ function BookingDetails({ booking }) {
           <p className="font-bold text-sm text-slate-800 truncate">{titular?.name}</p>
         </div>
       </div>
-      <div className="grid sm:grid-cols-2 gap-2 text-xs">
-        <Field l="Paciente" v={<>{cleanName(booking.patientName)} <Badge color="primary">{rel}</Badge></>} />
+      <div className="grid grid-cols-2 gap-2 text-xs">
+        <Field wide l="Paciente" v={<>{cleanName(booking.patientName)} <Badge color="primary">{rel}</Badge></>} />
         <Field l="Edad" v={booking.age ? `${booking.age} años` : '—'} />
-        <Field l="Dirección" v={<><MapPin size={11} className="inline -mt-0.5 text-emerald2" /> {booking.address || titular?.address || '—'}</>} />
-        <Field l="Cita" v={`${fmtDate(booking.date)} · ${booking.time} · ${booking.modality}`} />
+        <Field l="Modalidad" v={booking.modality} />
+        <Field wide l="Dirección" v={<><MapPin size={11} className="inline -mt-0.5 text-emerald2" /> {booking.address || titular?.address || '—'}</>} />
+        <Field wide l="Fecha y hora" v={`${fmtDate(booking.date)} · ${booking.time}`} />
       </div>
       <p className="text-sm text-slate-600 bg-slate-50 rounded-xl p-3">
         <span className="font-semibold">Síntomas:</span> {booking.reason}
@@ -346,11 +347,11 @@ function BookingDetails({ booking }) {
   )
 }
 
-function Field({ l, v }) {
+function Field({ l, v, wide }) {
   return (
-    <div className="bg-slate-50 rounded-xl px-3 py-2">
+    <div className={`bg-slate-50 rounded-xl px-3 py-2 min-w-0 ${wide ? 'col-span-2' : ''}`}>
       <p className="text-[10px] text-slate-400 font-bold uppercase">{l}</p>
-      <p className="font-semibold text-slate-700">{v}</p>
+      <p className="font-semibold text-slate-700 break-words">{v}</p>
     </div>
   )
 }
@@ -370,7 +371,7 @@ function PaymentProof({ booking }) {
       )}
       <div className="min-w-0">
         <p className="text-[10px] text-slate-400 font-bold uppercase">Comprobante de pago</p>
-        <p className="text-xs font-semibold text-slate-700 truncate">
+        <p className="text-xs font-semibold text-slate-700 break-words">
           {transfer ? `Transferencia · ${booking.voucherRef || 'voucher'}` : `Tarjeta · recibo ${booking.invoiceNo}`}
         </p>
       </div>
@@ -398,12 +399,16 @@ function Inbox() {
   return (
     <div className="space-y-4">
       <h2 className="font-bold text-slate-800 text-sm px-1">Citas solicitadas ({requests.length})</h2>
-      {requests.map((b) => <RequestCard key={b.id} booking={b} />)}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        {requests.map((b) => <RequestCard key={b.id} booking={b} />)}
+      </div>
       {requests.length === 0 && (
         <EmptyState icon={CalendarCheck} title="Sin solicitudes pendientes" subtitle="Cuando un paciente reserve contigo, aparecerá aquí al instante." />
       )}
       <h2 className="font-bold text-slate-800 text-sm px-1 pt-2">Citas activas ({active.length})</h2>
-      {active.map((b) => <ActiveCard key={b.id} booking={b} />)}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        {active.map((b) => <ActiveCard key={b.id} booking={b} />)}
+      </div>
       {active.length === 0 && <p className="text-xs text-slate-400 px-1">Ninguna cita confirmada por ahora. Las atendidas pasan a la pestaña "Atendidos".</p>}
     </div>
   )

@@ -61,7 +61,7 @@ export default function VoucherPicker({ selectedId, onSelect }) {
             <img src={v.image} alt="" className="w-16 h-11 rounded-lg object-cover border border-slate-200" />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-slate-700 truncate">{v.bank}</p>
-              <p className="text-[10px] text-slate-400 truncate font-mono">
+              <p className="text-[10px] text-slate-400 font-mono break-words">
                 {v.reference} · {v.date ? fmtDate(v.date) : ''} {v.amount ? `· ${usd(v.amount)}` : ''}
               </p>
             </div>

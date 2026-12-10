@@ -121,9 +121,9 @@ function KPI({ icon: Icon, label, value, sub, tone = 'primary', testId }) {
         <Icon size={20} />
       </div>
       <div className="min-w-0">
-        <p className="text-[11px] text-slate-400 font-semibold uppercase truncate">{label}</p>
-        <p data-testid={testId} className="text-xl font-bold text-slate-900">{value}</p>
-        {sub && <p className="text-[11px] text-slate-400">{sub}</p>}
+        <p className="text-[11px] text-slate-400 font-semibold uppercase leading-tight">{label}</p>
+        <p data-testid={testId} className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">{value}</p>
+        {sub && <p className="text-[11px] text-slate-400 leading-tight">{sub}</p>}
       </div>
     </Card>
   )
@@ -213,7 +213,31 @@ function Dashboard() {
           </h3>
           <div className="w-full sm:w-64"><Input icon={Search} placeholder="Buscar médico o especialidad…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         </div>
-        <div className="overflow-x-auto">
+        {/* Móvil: tarjetas */}
+        <div className="md:hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {doctors.map((d) => {
+            const st = doctorState(d)
+            return (
+              <div key={d.id} data-testid="doctor-card" className="border border-slate-200 rounded-2xl p-3 space-y-2.5">
+                <div className="flex items-center gap-3">
+                  <img src={d.avatar} alt="" className="w-10 h-10 rounded-xl object-cover shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-sm text-slate-800 truncate">{d.name}</p>
+                    <p className="text-xs text-slate-500 truncate">{d.specialty}</p>
+                  </div>
+                  <Badge color={st.color}>{st.label}</Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Mini label="Horario" v={scheduleOf(d)} />
+                  <Mini label="Plan" v={d.membership ? planLabel(d.membership.plan) : '—'} />
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Escritorio: tabla */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-xs min-w-[640px]">
             <thead>
               <tr className="text-slate-400 uppercase text-[10px] border-b">
@@ -436,7 +460,7 @@ function AuditTab() {
         <div className="ml-auto w-full sm:w-56"><Input icon={Search} placeholder="Buscar médico…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {rows.map(({ d, pay }) => {
           const ms = membershipStatus(d)
           const isActive = d.active !== false
@@ -573,7 +597,45 @@ function PayoutsTab() {
         </label>
       </div>
 
-      <Card className="p-4 overflow-x-auto">
+      {/* Móvil / tablet: tarjetas por médico */}
+      <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {rows.map(({ d, owed }) => {
+          const freq = PAYOUT_FREQS.find((f) => f.id === (d.payoutFrequency || 'monthly'))
+          return (
+            <Card key={d.id} data-testid="payout-card" data-doctor={d.id} className="p-4 space-y-3">
+              <div className="flex items-center gap-3">
+                <img src={d.avatar} alt="" className="w-10 h-10 rounded-xl object-cover shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-sm text-slate-800 truncate">{d.name}</p>
+                  <p className="text-xs text-slate-400 truncate">{d.specialty}</p>
+                </div>
+                <Badge color="primary">{freq?.label}</Badge>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <Mini label="Atenc." v={owed.count} />
+                <Mini label="93% base" v={usd(owed.base)} />
+                <Mini label="+$5 noct." v={owed.night > 0 ? `+${usd(owed.night)}` : '—'} />
+              </div>
+              <div className="flex items-center justify-between gap-3 bg-slate-50 rounded-xl px-3 py-2.5">
+                <div>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase">Monto a pagar</p>
+                  <p className="text-lg font-bold text-slate-900">{usd(owed.amount)}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[10px] text-slate-400 font-bold uppercase">Próx. pago</p>
+                  <p className="text-xs font-semibold text-slate-600">{fmtDate(nextPayoutDate(freq?.id).toISOString())}</p>
+                </div>
+              </div>
+              <Button className="w-full" variant="emerald" disabled={owed.amount <= 0} onClick={() => setConfirm({ d, owed })}>
+                <CheckCircle2 size={14} /> Liquidación realizada
+              </Button>
+            </Card>
+          )
+        })}
+      </div>
+
+      {/* Escritorio: tabla */}
+      <Card className="hidden lg:block p-4 overflow-x-auto">
         <table className="w-full text-xs min-w-[760px]">
           <thead>
             <tr className="text-slate-400 uppercase text-[10px] border-b">
@@ -679,7 +741,7 @@ function BookingsTab() {
   return (
     <Card className="p-4">
       <h3 className="font-bold text-sm text-slate-800 mb-3">Todas las citas</h3>
-      <div className="space-y-2">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
         {state.bookings.map((b) => <BookingRow key={b.id} booking={b} />)}
       </div>
     </Card>
@@ -717,7 +779,30 @@ function FinanceTab() {
         <KPI icon={Stethoscope} label="Para médicos" value={usd(totalDoctors)} sub="93% + nocturnos" tone="amber" />
       </div>
 
-      <Card className="p-4 overflow-x-auto">
+      {/* Móvil: tarjetas por cita */}
+      <h3 className="md:hidden font-bold text-sm text-slate-800 px-1">Liquidación por cita</h3>
+      <div className="md:hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {rows.map((r, i) => (
+          <Card key={i} className="p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-sm text-slate-800">{r[0]}</span>
+              <span className="text-xs text-slate-400">{r[1]}</span>
+            </div>
+            <p className="text-xs text-slate-600">{r[2]} · {r[3]}</p>
+            <div className="grid grid-cols-3 gap-2">
+              <Mini label="Base" v={r[4]} />
+              <Mini label="Noct." v={r[5]} />
+              <Mini label="IVA" v={r[6]} />
+              <Mini label="7% app" v={r[7]} />
+              <Mini label="93% méd." v={r[8]} />
+              <Mini label="Total" v={r[9]} />
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {/* Escritorio: tabla */}
+      <Card className="hidden md:block p-4 overflow-x-auto">
         <h3 className="font-bold text-sm text-slate-800 mb-3">Liquidación por cita</h3>
         <table className="w-full text-xs min-w-[640px]">
           <thead>
