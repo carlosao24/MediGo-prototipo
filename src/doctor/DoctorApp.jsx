@@ -3,7 +3,7 @@ import {
   CalendarCheck, DollarSign, User, CheckCircle2, XCircle, Clock, Moon, ToggleLeft, ToggleRight,
   FileText, LogOut, BadgeCheck, Star, LayoutDashboard, Users2, CreditCard, Banknote, MapPin,
   Mail, Printer, Download, Eye, PenLine, CalendarPlus, ShieldAlert, Hourglass, FlaskConical,
-  Stethoscope, Receipt, HeartPulse, TrendingUp,
+  Stethoscope, Receipt, HeartPulse, TrendingUp, ClipboardList,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { usd, fmtDate } from '../utils/pricing'
@@ -15,6 +15,7 @@ import { pendingPayout } from '../utils/payouts'
 import { generateInvoicePDF, generateCertificatePDF } from '../components/pdf'
 import VoucherPicker from '../components/VoucherPicker'
 import BottomNav from '../components/BottomNav'
+import { ClinicalHistoryModal, DoctorReport, cleanName, relationOf } from './DoctorExtras'
 import { Card, Button, Badge, StatusBadge, Input, Select, EmptyState, Modal, DoctorAvatar, Stars } from '../components/ui'
 
 /* ─────────────── Toast mínimo ─────────────── */
@@ -43,11 +44,6 @@ function ToastHost({ children }) {
 const certStatus = (b) =>
   b.certificateStatus && b.certificateStatus !== 'none' ? b.certificateStatus : b.certificate ? 'signed' : 'none'
 
-const cleanName = (n = '') => n.replace(/\s*\([^)]*\)\s*/g, '').trim()
-const relationOf = (b, titularName) =>
-  b.relation ||
-  (b.patientName?.match(/\(([^)]+)\)/)?.[1]) ||
-  (cleanName(b.patientName) === titularName ? 'Yo mismo' : '—')
 
 const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 
@@ -93,7 +89,13 @@ export default function DoctorApp() {
             <div className="flex items-center gap-2 shrink-0">
               <span className="hidden sm:inline-flex"><Badge color={ms.color}>{ms.label}</Badge></span>
               <Badge color="emerald"><Banknote size={12} /> {usd(pendingPayout(state.bookings, currentUser.id).amount)}</Badge>
-              <button onClick={logout} className="p-2 rounded-lg hover:bg-white/10" aria-label="Salir"><LogOut size={18} /></button>
+              <button
+              onClick={logout}
+              aria-label="Cerrar sesión"
+              className="flex items-center gap-1.5 p-2 sm:px-3 rounded-lg hover:bg-white/10 text-xs font-bold"
+            >
+              <LogOut size={18} /> <span className="hidden sm:inline">Cerrar sesión</span>
+            </button>
             </div>
           </div>
           <div className="hidden md:flex max-w-6xl mx-auto px-4 gap-1 overflow-x-auto scrollbar-hide">
@@ -144,9 +146,14 @@ function RegistrationStatus() {
         </h2>
         <p className="text-sm text-slate-500 mt-2">
           {rejected
-            ? 'El Admin no aprobó tu registro. Revisa tus documentos y vuelve a registrarte.'
-            : 'El Admin está revisando tus documentos. Cuando te apruebe, este panel se habilitará automáticamente y aparecerás en el catálogo.'}
+            ? 'El Verificador Médico no aprobó tu registro. Revisa tus documentos y vuelve a registrarte.'
+            : 'El Verificador Médico está revisando tus títulos y permisos. Cuando te apruebe, este panel se habilitará automáticamente y aparecerás en el catálogo.'}
         </p>
+        {currentUser.reviewNote && (
+          <p className="mt-3 text-xs text-left bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-600">
+            <b>Observación del verificador:</b> {currentUser.reviewNote}
+          </p>
+        )}
         <div className="mt-4 bg-slate-50 rounded-2xl p-4 text-left flex gap-3">
           <DoctorAvatar src={currentUser.avatar} size={48} />
           <div className="min-w-0">
@@ -173,7 +180,7 @@ function MembershipBanner({ onGo }) {
       <div className="flex items-center gap-3 border rounded-2xl p-3.5 bg-red-50 border-red-200 text-red-700">
         <ShieldAlert size={18} className="shrink-0" />
         <p className="text-xs font-semibold flex-1">
-          El Admin puso tu cuenta como Inactiva: no apareces en el catálogo de pacientes. Contacta a soporte para reactivarla.
+          El Administrador puso tu cuenta como Inactiva: no apareces en el catálogo de pacientes. Contacta a soporte para reactivarla.
         </p>
       </div>
     )
@@ -288,6 +295,8 @@ function Dashboard() {
           </div>
         </Card>
       </div>
+
+      <DoctorReport />
     </div>
   )
 }
@@ -318,6 +327,7 @@ function Row({ l, v }) {
 /* ═══════════════════════ Detalle de solicitud ═══════════════════════ */
 function BookingDetails({ booking }) {
   const { state } = useApp()
+  const [histOpen, setHistOpen] = useState(false)
   const titular = state.users[booking.patientId]
   const rel = relationOf(booking, titular?.name)
   return (
@@ -339,6 +349,17 @@ function BookingDetails({ booking }) {
       <p className="text-sm text-slate-600 bg-slate-50 rounded-xl p-3">
         <span className="font-semibold">Síntomas:</span> {booking.reason}
       </p>
+      <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => setHistOpen(true)}>
+        <ClipboardList size={14} /> Ver historia clínica del paciente
+      </Button>
+      {histOpen && (
+        <ClinicalHistoryModal
+          patientId={booking.patientId}
+          focusName={cleanName(booking.patientName)}
+          currentBooking={booking}
+          onClose={() => setHistOpen(false)}
+        />
+      )}
       <PaymentProof booking={booking} />
       {booking.certificateRequested && certStatus(booking) === 'none' && (
         <Badge color="amber"><FileText size={10} /> El paciente solicitó certificado médico</Badge>
@@ -462,6 +483,7 @@ function CompleteModal({ booking, onClose }) {
   const { completeVisit } = useApp()
   const [diagnosis, setDiagnosis] = useState('')
   const [prescription, setPrescription] = useState('')
+  const [clinicalNotes, setClinicalNotes] = useState('')
   return (
     <Modal open onClose={onClose} title="Marcar como atendida">
       <div className="space-y-4">
@@ -475,13 +497,19 @@ function CompleteModal({ booking, onClose }) {
             placeholder="Medicamentos e indicaciones…"
             className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20" />
         </label>
+        <label className="block">
+          <span className="block text-xs font-semibold text-slate-600 mb-1.5">Notas clínicas (opcional · visibles para otros médicos)</span>
+          <textarea rows={2} value={clinicalNotes} onChange={(e) => setClinicalNotes(e.target.value)}
+            placeholder="Antecedentes, hallazgos, alergias detectadas, recomendaciones…"
+            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20" />
+        </label>
         {booking.certificateRequested && (
           <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">
             El paciente pidió certificado: podrás entregarlo y firmarlo desde la pestaña "Atendidos".
           </p>
         )}
         <Button className="w-full" variant="emerald" disabled={!diagnosis.trim()}
-          onClick={() => { completeVisit(booking.id, { diagnosis, prescription }); onClose() }}>
+          onClick={() => { completeVisit(booking.id, { diagnosis, prescription, clinicalNotes }); onClose() }}>
           <CheckCircle2 size={16} /> Finalizar y acreditar {usd(booking.doctorEarning)}
         </Button>
       </div>
@@ -680,6 +708,7 @@ function PatientsTab() {
 function PatientHistory({ titular }) {
   const { currentUser, state, setFollowUp, clearFollowUp } = useApp()
   const [followModal, setFollowModal] = useState(null)
+  const [histOpen, setHistOpen] = useState(false)
   const titularName = titular.user?.name
 
   // Agrupar por persona atendida (titular y familiares)
@@ -715,6 +744,10 @@ function PatientHistory({ titular }) {
             <Badge key={rel} color="primary">{rel} · {n}</Badge>
           ))}
         </div>
+        <Button size="sm" variant="outline" className="w-full sm:w-auto mt-3" onClick={() => setHistOpen(true)}>
+          <ClipboardList size={14} /> Historia clínica completa (todos los médicos)
+        </Button>
+        {histOpen && <ClinicalHistoryModal patientId={titular.id} onClose={() => setHistOpen(false)} />}
       </Card>
 
       {persons.map((p) => {
@@ -758,6 +791,7 @@ function PatientHistory({ titular }) {
                   <p className="text-xs text-slate-600"><b>Motivo:</b> {b.reason}</p>
                   {b.diagnosis && <p className="text-xs text-slate-600"><b>Diagnóstico:</b> {b.diagnosis}</p>}
                   {b.prescription && <p className="text-xs text-slate-600"><b>Prescripción:</b> {b.prescription}</p>}
+                  {b.clinicalNotes && <p className="text-xs text-slate-600"><b>Notas clínicas:</b> {b.clinicalNotes}</p>}
                   <div className="flex flex-wrap items-center gap-2">
                     <CertificateControls booking={b} />
                   </div>
@@ -932,7 +966,7 @@ function MembershipTab() {
 
 /* ═══════════════════════ Perfil ═══════════════════════ */
 function ProfileTab() {
-  const { currentUser, updateDoctor, state } = useApp()
+  const { currentUser, updateDoctor, state, logout } = useApp()
   const [form, setForm] = useState({
     specialty: currentUser.specialty,
     basePrice: currentUser.basePrice,
@@ -1011,6 +1045,9 @@ function ProfileTab() {
         )}
         <Button className="w-full" onClick={() => { updateDoctor(currentUser.id, form); setSaved(true); setTimeout(() => setSaved(false), 1500) }}>
           {saved ? 'Guardado ✓' : 'Guardar cambios'}
+        </Button>
+        <Button className="w-full" variant="outline" onClick={logout}>
+          <LogOut size={16} /> Cerrar sesión
         </Button>
       </Card>
     </div>

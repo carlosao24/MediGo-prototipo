@@ -76,7 +76,7 @@ export default function DoctorRegisterForm({ onDone }) {
   return (
     <form onSubmit={submit} className="space-y-4">
       <p className="text-xs text-slate-500 bg-primary-light/50 rounded-xl p-3">
-        Registro para médicos. Tu solicitud queda <b>pendiente</b> hasta que el Admin la apruebe; luego se habilita tu panel y apareces en el catálogo.
+        Registro para médicos. Tu solicitud queda <b>pendiente</b> hasta que el <b>Verificador Médico</b> revise tus títulos, permisos y datos; al aprobarla se habilita tu panel y apareces en el catálogo.
       </p>
 
       <Input icon={User} label="Nombres y apellidos" placeholder="Dr. Juan Pérez" value={f.name} onChange={set('name')} />

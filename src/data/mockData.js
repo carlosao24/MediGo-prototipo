@@ -48,6 +48,17 @@ export const MOCK_USERS = {
     avatar: 'https://i.pravatar.cc/80?img=68',
   },
 
+  /* ─────────── VERIFICADOR MÉDICO (revisa títulos y permisos) ─────────── */
+  verificador: {
+    id: 'verificador',
+    role: 'verifier',
+    username: 'verificador',
+    password: 'verificador123',
+    name: 'Verificador Médico',
+    email: 'verificador@medigo.com',
+    avatar: 'https://i.pravatar.cc/80?img=33',
+  },
+
   /* ─────────── PACIENTE DEMO ─────────── */
   patient1: {
     id: 'patient1',
@@ -238,6 +249,8 @@ export const INITIAL_BOOKINGS = [
     id: 'bk003',
     patientId: 'patient1',
     patientName: 'Carlos López',
+    relation: 'Yo mismo',
+    age: 38,
     doctorId: 'doctor7',
     modality: 'En consulta',
     date: '2025-06-10',
@@ -248,6 +261,7 @@ export const INITIAL_BOOKINGS = [
     total: 69, appFee: 4.2, doctorEarning: 55.8,
     paymentMethod: 'wallet', invoiceNo: 'INV-0003',
     prescription: 'Examen de laboratorio (perfil lipídico). Control en 3 meses.',
+    clinicalNotes: 'ECG en consulta sin alteraciones. Refiere estrés laboral y alto consumo de cafeína; se aconseja reducirlo.',
     certificate: true, diagnosis: 'Palpitaciones benignas, sin patología estructural',
     rating: 5, review: 'Excelente explicación del médico.',
     createdAt: '2025-06-08T10:00:00Z',
@@ -256,6 +270,8 @@ export const INITIAL_BOOKINGS = [
     id: 'bk004',
     patientId: 'patient1',
     patientName: 'Jorge López Sr. (padre)',
+    relation: 'Padre/Madre',
+    age: 66,
     doctorId: 'doctor16',
     modality: 'A domicilio',
     date: '2025-06-18',
@@ -266,6 +282,7 @@ export const INITIAL_BOOKINGS = [
     total: 26.45, appFee: 1.26, doctorEarning: 21.74,
     paymentMethod: 'wallet', invoiceNo: 'INV-0004',
     prescription: 'Curación diaria con solución antiséptica.',
+    clinicalNotes: 'Paciente alérgico a penicilina: evitar antibióticos de esa familia. Herida limpia, sin signos de infección.',
     certificate: false, diagnosis: 'Herida quirúrgica en evolución favorable',
     rating: 5, review: 'Muy puntual y amable a las 3am.',
     createdAt: '2025-06-17T22:00:00Z',
@@ -291,6 +308,8 @@ export const INITIAL_BOOKINGS = [
     id: 'bk006',
     patientId: 'patient1',
     patientName: 'Sofía López Ríos (hija)',
+    relation: 'Hijo/a',
+    age: 9,
     doctorId: 'doctor4',
     modality: 'Videoconsulta',
     date: '2025-07-08',
@@ -301,6 +320,7 @@ export const INITIAL_BOOKINGS = [
     total: 46, appFee: 2.8, doctorEarning: 37.2,
     paymentMethod: 'wallet', invoiceNo: 'INV-0006',
     prescription: 'Esquema de vacunación al día.',
+    clinicalNotes: 'Peso y talla en percentil 50. Sin reacciones adversas a vacunas previas.',
     certificate: true, diagnosis: 'Paciente pediátrica sana',
     rating: 4, review: 'Buena atención por video.',
     createdAt: '2025-07-07T12:00:00Z',
@@ -308,6 +328,7 @@ export const INITIAL_BOOKINGS = [
   // Atenciones completadas del Dr. Andrés (historial familiar de Carlos)
   doneByAndres('bk007', 'INV-0007', 'Carlos López', 'Yo mismo', 38, -3, 'Control de presión arterial', 'Hipertensión leve controlada', 'Dieta baja en sal. Control en 1 mes.', {
     modality: 'En consulta', certificateRequested: true, certificate: true, certificateStatus: 'signed', rating: 5, review: 'Muy atento y claro.',
+    clinicalNotes: 'PA 135/85 mmHg. Se indica monitoreo domiciliario dos veces por semana.',
     certificateData: { diagnosis: 'Hipertensión leve controlada', restDays: 0, notes: 'Apto para actividades laborales.' },
   }),
   doneByAndres('bk008', 'INV-0008', 'Sofía López Ríos', 'Hijo/a', 9, -5, 'Fiebre y dolor de garganta', 'Faringitis viral', 'Paracetamol 250 mg c/8h por 3 días. Abundante líquido.', {
@@ -398,3 +419,15 @@ export const INITIAL_MEMBERSHIP_PAYMENTS = Object.values(MOCK_USERS)
       paidUntil: d.membership.paidUntil,
     }
   })
+
+/* ─── Registro inicial de revisiones del Verificador Médico ──────────────── */
+export const INITIAL_REVIEW_LOG = Object.values(MOCK_USERS)
+  .filter((u) => u.role === 'doctor')
+  .map((d, i) => ({
+    id: `rv-seed-${i + 1}`,
+    doctorId: d.id,
+    decision: 'approved',
+    note: i % 3 === 0 ? 'Título profesional y permiso SEN verificados.' : '',
+    by: 'Verificador Médico',
+    date: isoIn(-120 + i * 3),
+  }))

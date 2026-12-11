@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import {
-  User, Lock, Smartphone, RotateCcw, Stethoscope, Building2,
+  User, Lock, Smartphone, RotateCcw, Stethoscope, Building2, ShieldCheck,
   ArrowRight, UserPlus, Wand2,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
@@ -13,6 +13,7 @@ const QUICK_ACCOUNTS = [
   { username: 'carlos.lopez', password: '123456', label: 'Paciente', desc: 'carlos.lopez', icon: Smartphone },
   { username: 'dr.andres', password: '123456', label: 'Médico', desc: 'dr.andres', icon: Stethoscope },
   { username: 'admin', password: 'admin123', label: 'Admin', desc: 'admin', icon: Building2 },
+  { username: 'verificador', password: 'verificador123', label: 'Verificador Médico', desc: 'verificador', icon: ShieldCheck },
 ]
 
 export default function LoginScreen() {
@@ -101,7 +102,7 @@ export default function LoginScreen() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {QUICK_ACCOUNTS.map((a) => (
                   <button
                     key={a.username}
@@ -159,7 +160,7 @@ export default function LoginScreen() {
                     setMode('login')
                     setUsername(u)
                     setPassword('')
-                    setNotice('Solicitud enviada. Inicia sesión para ver el estado (pendiente de aprobación del Admin).')
+                    setNotice('Solicitud enviada. Inicia sesión para ver el estado (pendiente de revisión del Verificador Médico).')
                   }}
                 />
               )}

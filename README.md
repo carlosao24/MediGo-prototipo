@@ -26,8 +26,11 @@ O por CLI: `npx vercel` y luego `npx vercel --prod`.
 | Admin | `admin` | `admin123` |
 | Paciente | `carlos.lopez` | `123456` |
 | Médico | `dr.andres` | `123456` |
+| Verificador Médico | `verificador` | `verificador123` |
 
-El login tiene botones de acceso rápido y "Resetear Datos Demo". También se puede registrar un paciente nuevo o un médico (queda pendiente hasta que el Admin lo apruebe).
+El login tiene botones de acceso rápido y "Resetear Datos Demo". También se puede registrar un paciente nuevo o un médico: la solicitud del médico queda pendiente hasta que el **Verificador Médico** revise sus títulos y permisos (aprobar o rechazar, con observación opcional). El Administrador se enfoca en membresías, activación/inactivación, IVA, ganancias, liquidaciones y reportes.
+
+Las facturas se emiten en PDF de solo lectura (protegido contra modificación, solo permite imprimir) con un código de verificación.
 
 ## Reglas financieras
 

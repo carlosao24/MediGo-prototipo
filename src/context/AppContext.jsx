@@ -5,11 +5,12 @@ import {
   INITIAL_CONFIG,
   MOCK_VOUCHERS,
   INITIAL_MEMBERSHIP_PAYMENTS,
+  INITIAL_REVIEW_LOG,
 } from '../data/mockData'
 import { computeBookingMoney } from '../utils/pricing'
 import { planById, renewedUntil, DAY_MS } from '../utils/membership'
 
-const LS_KEY = 'medigo_demo_v6'
+const LS_KEY = 'medigo_demo_v7'
 
 const AppContext = createContext(null)
 
@@ -21,6 +22,8 @@ function seed() {
     followUps: [],
     membershipPayments: JSON.parse(JSON.stringify(INITIAL_MEMBERSHIP_PAYMENTS)),
     payouts: [],
+    reviewLog: JSON.parse(JSON.stringify(INITIAL_REVIEW_LOG)),
+    activityLog: [],
     config: { ...INITIAL_CONFIG },
     companyBalance: 1250.75,
     companyRevenue: 894.5,
@@ -111,6 +114,7 @@ export function AppProvider({ children }) {
         localStorage.removeItem('medigo_demo_v4')
         localStorage.removeItem('medigo_demo_v5')
         localStorage.removeItem('medigo_demo_v6')
+        localStorage.removeItem('medigo_demo_v7')
         setState(seed())
         setCurrentUser(null)
       },
@@ -164,7 +168,7 @@ export function AppProvider({ children }) {
       },
 
       // Doctor completes a visit: diagnosis, prescription and money settlement
-      completeVisit(id, { prescription, diagnosis }) {
+      completeVisit(id, { prescription, diagnosis, clinicalNotes = '' }) {
         update((s) => {
           const b = s.bookings.find((x) => x.id === id)
           if (!b) return s
@@ -173,7 +177,7 @@ export function AppProvider({ children }) {
             ...s,
             bookings: s.bookings.map((x) =>
               x.id === id
-                ? { ...x, status: 'completed', prescription, diagnosis, completedAt: new Date().toISOString() }
+                ? { ...x, status: 'completed', prescription, diagnosis, clinicalNotes, completedAt: new Date().toISOString() }
                 : x
             ),
             users: {
@@ -251,10 +255,14 @@ export function AppProvider({ children }) {
         }))
       },
       // Admin (único lugar de la app): poner al médico Activo o Inactivo
-      setDoctorActive(id, active) {
+      setDoctorActive(id, active, by = 'Admin') {
         update((s) => ({
           ...s,
           users: { ...s.users, [id]: { ...s.users[id], active } },
+          activityLog: [
+            { id: 'ac' + Date.now(), type: 'active', doctorId: id, to: active, by, date: new Date().toISOString() },
+            ...(s.activityLog || []),
+          ],
         }))
       },
 
@@ -364,34 +372,36 @@ export function AppProvider({ children }) {
         return { ok: true, id, username }
       },
 
-      // Admin aprueba: se habilita el panel y entra al catálogo (30 días de bienvenida)
-      approveDoctor(id) {
+      // Verificador Médico: aprobar o rechazar a un médico postulante (con observación opcional).
+      // Al aprobar se habilita el panel y entra al catálogo (30 días de bienvenida).
+      reviewDoctor(id, decision, note = '', by = 'Verificador Médico') {
         update((s) => {
           const u = s.users[id]
-          const docs = (u.documents || []).map((d) => ({ ...d, verified: true }))
-          return {
-            ...s,
-            users: {
-              ...s.users,
-              [id]: {
+          if (!u) return s
+          const approve = decision === 'approved'
+          const entry = {
+            id: 'rv' + Date.now(),
+            doctorId: id,
+            decision,
+            note: note.trim(),
+            by,
+            date: new Date().toISOString(),
+          }
+          const next = approve
+            ? {
                 ...u,
                 approved: true,
                 registrationStatus: 'approved',
-                documents: docs,
+                reviewNote: entry.note,
+                documents: (u.documents || []).map((d) => ({ ...d, verified: true })),
                 membership: u.membership || {
                   plan: 'welcome',
                   paidUntil: new Date(Date.now() + 30 * DAY_MS).toISOString(),
                 },
-              },
-            },
-          }
+              }
+            : { ...u, approved: false, registrationStatus: 'rejected', reviewNote: entry.note }
+          return { ...s, users: { ...s.users, [id]: next }, reviewLog: [entry, ...(s.reviewLog || [])] }
         })
-      },
-      rejectDoctor(id) {
-        update((s) => ({
-          ...s,
-          users: { ...s.users, [id]: { ...s.users[id], approved: false, registrationStatus: 'rejected' } },
-        }))
       },
 
       // ── Membresía: pago con tarjeta o transferencia (todo ingresa a la empresa) ──

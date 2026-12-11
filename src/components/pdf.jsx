@@ -52,8 +52,47 @@ export function deliverPDF(doc, filename, mode = 'save') {
 }
 
 /* ─────────────────────────── FACTURA ─────────────────────────── */
+// Código de verificación (hash determinístico de los datos económicos emitidos)
+export function invoiceCode(b) {
+  const src = [b.invoiceNo, b.date, b.time, b.basePrice, b.nightSurcharge, b.ivaPct, b.ivaAmount, b.appFee, b.doctorEarning, b.total].join('|')
+  let h = 2166136261
+  for (let i = 0; i < src.length; i++) {
+    h ^= src.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return (h >>> 0).toString(16).toUpperCase().padStart(8, '0')
+}
+
+const randomOwnerPassword = () => {
+  try {
+    const a = new Uint8Array(16)
+    crypto.getRandomValues(a)
+    return [...a].map((x) => x.toString(16).padStart(2, '0')).join('')
+  } catch {
+    return 'owner-' + Math.random().toString(36).slice(2) + Date.now()
+  }
+}
+
+/**
+ * Factura de solo lectura: el PDF se emite protegido (solo permite imprimir; no permite
+ * modificar, anotar, completar formularios ni copiar) y no contiene campos editables.
+ * Los montos salen de la cita ya emitida: el IVA vigente del Admin no altera facturas pasadas.
+ */
 export function buildInvoicePDF({ booking, patient, doctor }) {
-  const doc = new jsPDF()
+  const doc = new jsPDF({
+    encryption: {
+      userPassword: '',
+      ownerPassword: randomOwnerPassword(),
+      userPermissions: ['print'],
+    },
+  })
+  doc.setProperties({
+    title: `Factura ${booking.invoiceNo}`,
+    subject: 'Factura MediGo - documento de solo lectura',
+    author: 'MediGo Ecuador',
+    keywords: `factura, ${booking.invoiceNo}, solo lectura`,
+    creator: 'MediGo',
+  })
   header(doc, 'FACTURA', `${booking.invoiceNo}`)
 
   let y = 42
@@ -139,6 +178,21 @@ export function buildInvoicePDF({ booking, patient, doctor }) {
         ? 'Monedero MediGo'
         : 'Tarjeta de débito/crédito'
   doc.text(`Método de pago: ${pay}. Fondos recibidos por la empresa operadora.`, 14, fy)
+  fy += 5
+  doc.text(`Emitida el ${fmtDate((booking.createdAt || booking.date).slice(0, 10))}  ·  IVA aplicado en la emisión: ${booking.ivaPct}%`, 14, fy)
+
+  // Sello de solo lectura + código de verificación de integridad
+  doc.setDrawColor(...ACCENT)
+  doc.setLineWidth(0.4)
+  doc.roundedRect(14, 262, 182, 14, 2, 2, 'S')
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(8)
+  doc.setTextColor(...BRAND)
+  doc.text('DOCUMENTO EMITIDO · SOLO LECTURA · NO EDITABLE', 18, 268)
+  doc.setFont('helvetica', 'normal')
+  doc.setTextColor(90)
+  doc.text(`Código de verificación: ${invoiceCode(booking)}  (cualquier alteración de montos, fechas o IVA invalida este código)`, 18, 273)
+  doc.setTextColor(0)
 
   footer(doc)
   return doc

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import {
   LayoutDashboard, Receipt, Percent, Building2, TrendingUp, Moon, CheckCircle2, Search,
   LogOut, Ban, Wallet as WalletIcon, FileText, BadgeCheck, CreditCard, Banknote, Eye,
-  ToggleLeft, ToggleRight, Users2, Stethoscope, Clock, MoreHorizontal,
+  ToggleLeft, ToggleRight, Users2, Stethoscope, Clock, MoreHorizontal, ShieldCheck,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { usd, fmtDate } from '../utils/pricing'
@@ -11,13 +11,15 @@ import {
 } from '../utils/membership'
 import { pendingPayout } from '../utils/payouts'
 import BottomNav from '../components/BottomNav'
+import InvoiceButtons from '../components/InvoiceButtons'
+import AdminReports from './AdminReports'
 import { Card, Button, Badge, StatusBadge, Input, EmptyState, Modal, DoctorAvatar } from '../components/ui'
 
 const TABS = [
   { id: 'dashboard', label: 'Resumen', icon: LayoutDashboard },
-  { id: 'approvals', label: 'Aprobaciones', icon: BadgeCheck },
   { id: 'audit', label: 'Membresías', icon: CreditCard },
   { id: 'payouts', label: 'Pagos a médicos', icon: Banknote },
+  { id: 'reports', label: 'Auditoría y reportes', icon: FileText },
   { id: 'bookings', label: 'Citas', icon: Receipt },
   { id: 'finance', label: 'Finanzas', icon: Building2 },
 ]
@@ -29,13 +31,12 @@ const scheduleOf = (d) => (d.is24_7 ? '24/7' : `${d.scheduleStart} - ${d.schedul
 export default function AdminApp() {
   const [tab, setTab] = useState('dashboard')
   const { logout, state, currentUser } = useApp()
-  const pendingCount = doctorsOf(state).filter((d) => d.registrationStatus === 'pending').length
   const [moreOpen, setMoreOpen] = useState(false)
   const bottomItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'approvals', label: 'Aprobaciones', icon: BadgeCheck, badge: pendingCount },
     { id: 'audit', label: 'Membresías', icon: CreditCard },
     { id: 'payouts', label: 'Pagos', icon: Banknote },
+    { id: 'reports', label: 'Reportes', icon: FileText },
     { id: 'more', label: 'Más', icon: MoreHorizontal },
   ]
   const activeBottom = ['bookings', 'finance'].includes(tab) ? 'more' : tab
@@ -52,7 +53,9 @@ export default function AdminApp() {
               <p className="text-[11px] text-white/60">MediGo Ecuador · USD · {currentUser?.name}</p>
             </div>
           </div>
-          <button onClick={logout} className="p-2 rounded-lg hover:bg-white/10" aria-label="Salir"><LogOut size={18} /></button>
+          <button onClick={logout} aria-label="Cerrar sesión" className="flex items-center gap-1.5 p-2 sm:px-3 rounded-lg hover:bg-white/10 text-xs font-bold">
+            <LogOut size={18} /> <span className="hidden sm:inline">Cerrar sesión</span>
+          </button>
         </div>
         <div className="hidden md:flex max-w-6xl mx-auto px-4 gap-1 overflow-x-auto scrollbar-hide">
           {TABS.map((t) => (
@@ -62,18 +65,15 @@ export default function AdminApp() {
               className={`flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold whitespace-nowrap border-b-2 transition ${tab === t.id ? 'border-emerald2' : 'border-transparent text-white/60'}`}
             >
               <t.icon size={14} /> {t.label}
-              {t.id === 'approvals' && pendingCount > 0 && (
-                <span className="bg-amber2 text-white text-[10px] px-1.5 rounded-full">{pendingCount}</span>
-              )}
             </button>
           ))}
         </div>
       </header>
       <main data-testid="main" className="max-w-6xl mx-auto p-4 sm:p-6 pb-24 sm:pb-24 md:pb-6">
         {tab === 'dashboard' && <Dashboard />}
-        {tab === 'approvals' && <ApprovalsTab />}
         {tab === 'audit' && <AuditTab />}
         {tab === 'payouts' && <PayoutsTab />}
+        {tab === 'reports' && <AdminReports />}
         {tab === 'bookings' && <BookingsTab />}
         {tab === 'finance' && <FinanceTab />}
       </main>
@@ -146,22 +146,6 @@ function useFinance() {
   }, [state.bookings, state.membershipPayments])
 }
 
-function DocViewer({ doc, onClose }) {
-  return (
-    <Modal open={!!doc} onClose={onClose} title={doc?.type || 'Documento'}>
-      {doc && (
-        <div className="space-y-3">
-          <img src={doc.url} alt={doc.type} className="w-full rounded-2xl border border-slate-200 object-contain max-h-80 bg-slate-50" />
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-mono text-slate-500">{doc.code}</span>
-            <Badge color={doc.verified ? 'emerald' : 'amber'}>{doc.verified ? 'Verificado' : 'Por verificar'}</Badge>
-          </div>
-        </div>
-      )}
-    </Modal>
-  )
-}
-
 /* ─────────────────────────── 1. Dashboard ─────────────────────────── */
 function Dashboard() {
   const { state } = useApp()
@@ -191,6 +175,20 @@ function Dashboard() {
       <p className="text-[11px] text-slate-400 px-1">
         El IVA ({usd(fin.ivaCollected)} recaudado en citas completadas) se muestra aparte: es un impuesto por declarar, no ganancia. Los recargos nocturnos van 100% al médico.
       </p>
+
+      <Card data-testid="verifier-note" className="p-4 flex items-start gap-3 bg-primary-light/40 border-primary/20">
+        <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shrink-0"><ShieldCheck size={18} /></div>
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-slate-800">Verificación documental: gestionada por el Verificador Médico</p>
+          <p className="text-xs text-slate-500 mt-1">
+            La revisión de títulos, permisos y datos de los médicos postulantes (aprobar o rechazar) la realiza el rol <b>Verificador Médico</b>.
+            Como Administrador te enfocas en la auditoría de membresías, la activación/inactivación de médicos, el IVA, las ganancias y las liquidaciones.
+          </p>
+          <p className="text-[11px] text-slate-400 mt-1.5">
+            Postulaciones pendientes: <b>{doctorsOf(state).filter((d) => d.registrationStatus === 'pending').length}</b> · Revisiones registradas: <b>{(state.reviewLog || []).length}</b> (detalle en "Auditoría y reportes").
+          </p>
+        </div>
+      </Card>
 
       <div className="grid lg:grid-cols-2 gap-4">
         <Card className="p-4">
@@ -320,96 +318,6 @@ function NightEditor() {
   )
 }
 
-/* ─────────────────────────── 2. Control 1: Aprobaciones ─────────────────────────── */
-function ApprovalsTab() {
-  const { state, approveDoctor, rejectDoctor } = useApp()
-  const [viewDoc, setViewDoc] = useState(null)
-  const all = doctorsOf(state)
-  const pending = all.filter((d) => d.registrationStatus === 'pending')
-  const resolved = all.filter((d) => d.registrationStatus !== 'pending')
-
-  const DocList = ({ d }) => (
-    <div className="grid sm:grid-cols-2 gap-2">
-      {(d.documents || []).map((doc, i) => (
-        <button key={i} onClick={() => setViewDoc(doc)} className="flex items-center gap-2 bg-white rounded-xl p-2 border border-slate-200 hover:border-primary/40 text-left">
-          <img src={doc.url} alt="" className="w-12 h-9 rounded object-cover" />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-slate-700 truncate">{doc.type}</p>
-            <p className="text-[10px] font-mono text-slate-400 truncate">{doc.code}</p>
-          </div>
-          <Eye size={14} className="text-slate-400" />
-        </button>
-      ))}
-    </div>
-  )
-
-  return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
-          Solicitudes pendientes <Badge color={pending.length ? 'amber' : 'slate'}>{pending.length}</Badge>
-        </h2>
-        {pending.length === 0 && <EmptyState icon={BadgeCheck} title="Sin solicitudes pendientes" subtitle="Los médicos que se registren desde el login aparecerán aquí para revisar sus títulos y permisos." />}
-        <div className="grid lg:grid-cols-2 gap-3">
-          {pending.map((d) => (
-            <Card key={d.id} className="p-4 border-amber-200 bg-amber-50/40 space-y-3" >
-              <div className="flex gap-3">
-                <DoctorAvatar src={d.avatar} size={56} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold text-slate-900">{d.name}</p>
-                  <p className="text-xs text-slate-500">{d.specialty} · {d.city}</p>
-                  <p className="text-xs text-slate-400">Usuario {d.username} · {d.email}</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <Mini label="Horario" v={scheduleOf(d)} />
-                <Mini label="Modalidad" v={d.modalidad?.replace('Solo ', '')} />
-                <Mini label="Tarifa" v={usd(d.basePrice)} />
-              </div>
-              <div>
-                <p className="text-[11px] font-bold text-slate-400 uppercase mb-1.5">Títulos y permisos</p>
-                <DocList d={d} />
-              </div>
-              <p className="text-[11px] text-slate-400">Registrado el {fmtDate(d.registeredAt || new Date().toISOString())}</p>
-              <div className="flex gap-2">
-                <Button size="sm" variant="emerald" className="flex-1" onClick={() => approveDoctor(d.id)}>
-                  <CheckCircle2 size={13} /> Aprobar
-                </Button>
-                <Button size="sm" variant="ghost" className="flex-1" onClick={() => rejectDoctor(d.id)}>
-                  <Ban size={13} /> Rechazar
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <h2 className="font-bold text-slate-800 text-sm mb-3">Revisados ({resolved.length})</h2>
-        <div className="grid lg:grid-cols-2 gap-2">
-          {resolved.map((d) => (
-            <Card key={d.id} className="p-3 space-y-2">
-              <div className="flex items-center gap-3">
-                <DoctorAvatar src={d.avatar} size={40} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold text-sm text-slate-800 truncate">{d.name}</p>
-                  <p className="text-[11px] text-slate-400">{d.specialty} · {d.city}</p>
-                </div>
-                <Badge color={d.approved ? 'emerald' : 'red'}>{d.approved ? 'Aprobado' : 'Rechazado'}</Badge>
-                {!d.approved && (
-                  <Button size="sm" variant="emerald" onClick={() => approveDoctor(d.id)}>Aprobar</Button>
-                )}
-              </div>
-              <DocList d={d} />
-            </Card>
-          ))}
-        </div>
-      </div>
-      <DocViewer doc={viewDoc} onClose={() => setViewDoc(null)} />
-    </div>
-  )
-}
-
 function Mini({ label, v }) {
   return (
     <div className="bg-slate-50 rounded-xl py-2">
@@ -429,7 +337,7 @@ const FILTERS = [
 ]
 
 function AuditTab() {
-  const { state, setDoctorActive } = useApp()
+  const { state, setDoctorActive, currentUser } = useApp()
   const [filter, setFilter] = useState('all')
   const [q, setQ] = useState('')
   const [proofFor, setProofFor] = useState(null)
@@ -489,7 +397,7 @@ function AuditTab() {
                 </Button>
                 <div className="flex items-center gap-1.5 pl-1">
                   <span className={`text-[11px] font-bold ${isActive ? 'text-emerald-600' : 'text-red-500'}`}>{isActive ? 'Activo' : 'Inactivo'}</span>
-                  <button role="switch" aria-checked={isActive} aria-label={`Activo ${d.name}`} onClick={() => setDoctorActive(d.id, !isActive)}>
+                  <button role="switch" aria-checked={isActive} aria-label={`Activo ${d.name}`} onClick={() => setDoctorActive(d.id, !isActive, currentUser.name)}>
                     {isActive ? <ToggleRight size={38} className="text-emerald2" /> : <ToggleLeft size={38} className="text-slate-300" />}
                   </button>
                 </div>
@@ -722,20 +630,24 @@ function BookingRow({ booking }) {
   const p = state.users[booking.patientId]
   const d = state.users[booking.doctorId]
   return (
-    <div className="flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2.5">
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-bold text-slate-700 truncate">{booking.patientName || p?.name} → {d?.name}</p>
-        <p className="text-[11px] text-slate-400 truncate">{booking.invoiceNo} · {booking.modality} · {fmtDate(booking.date)}</p>
+    <div className="bg-slate-50 rounded-xl px-3 py-2.5 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold text-slate-700 break-words">{booking.patientName || p?.name} → {d?.name}</p>
+          <p className="text-[11px] text-slate-400 break-words">{booking.invoiceNo} · {booking.modality} · {fmtDate(booking.date)}</p>
+        </div>
+        <div className="text-right shrink-0">
+          <p className="text-xs font-bold text-slate-800">{usd(booking.total)}</p>
+          <p className="text-[10px] text-emerald-600 font-semibold">app 7%: {usd(booking.appFee)}</p>
+        </div>
       </div>
-      <div className="text-right shrink-0">
-        <p className="text-xs font-bold text-slate-800">{usd(booking.total)}</p>
-        <p className="text-[10px] text-emerald-600 font-semibold">app 7%: {usd(booking.appFee)}</p>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <StatusBadge status={booking.status} />
+        {booking.status !== 'cancelled' && <InvoiceButtons booking={booking} compact />}
       </div>
-      <StatusBadge status={booking.status} />
     </div>
   )
 }
-
 function BookingsTab() {
   const { state } = useApp()
   return (

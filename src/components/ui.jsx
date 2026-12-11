@@ -116,12 +116,12 @@ export function EmptyState({ icon: Icon, title, subtitle }) {
   )
 }
 
-export function Modal({ open, onClose, title, children, footer }) {
+export function Modal({ open, onClose, title, children, footer, wide = false }) {
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
       <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[92vh] max-h-[92dvh] overflow-y-auto overscroll-contain animate-slideUp">
+      <div className={`relative w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'} bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[92vh] max-h-[92dvh] overflow-y-auto overscroll-contain animate-slideUp`}>
         <div className="flex items-start justify-between gap-3 mb-4">
           <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug min-w-0 break-words">{title}</h3>
           <button
